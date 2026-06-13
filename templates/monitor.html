@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Live Monitor - {{ patient.name }}</title>
+    <meta http-equiv="refresh" content="5">
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+<div class="container mt-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Monitoring: {{ patient.name }}</h2>
+        <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary">Back to Dashboard</a>
+    </div>
+
+    {% if vitals %}
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-dark text-white d-flex justify-content-between">
+                    <span>Live Vitals Stream</span>
+                    <span class="text-success fw-bold">● LIVE</span>
+                </div>
+                <div class="card-body">
+                    <h3 class="text-primary">Heart Rate: {{ vitals.heart_rate }} bpm</h3>
+                    <h3 class="text-info">SpO2: {{ vitals.spo2 }} %</h3>
+                    <h3 class="text-warning">MAP: {{ vitals.map }} mmHg</h3>
+                    <h3 class="text-danger">Temp: {{ vitals.temp }} °C</h3>
+                    <h4 class="text-secondary mt-3">Resp Rate: {{ vitals.respiratory_rate }} /min</h4>
+                </div>
+                <div class="card-footer text-muted text-end" style="font-size: 0.8rem;">
+                    Last updated: {{ vitals.timestamp|time:"H:i:s" }}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-primary text-white">XGBoost Risk Assessment</div>
+                <div class="card-body text-center py-5">
+                    
+                    <h5 class="text-muted">Calculated Risk Score</h5>
+                    <h1 class="display-4 fw-bold">{{ risk_score }}</h1>
+                    
+                    <hr>
+                    
+                    {% if risk_category == 'HIGH' %}
+                        <div class="alert alert-danger fs-4 fw-bold shadow-sm">🚨 HIGH RISK DETECTED</div>
+                    {% elif risk_category == 'MEDIUM' %}
+                        <div class="alert alert-warning fs-4 fw-bold shadow-sm">⚠️ MEDIUM RISK</div>
+                    {% elif risk_category == 'CALCULATING...' %}
+                        <div class="alert alert-secondary fs-4 fw-bold">⏳ CALCULATING...</div>
+                    {% else %}
+                        <div class="alert alert-success fs-4 fw-bold shadow-sm">✅ LOW RISK</div>
+                    {% endif %}
+                    
+                </div>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="alert alert-info text-center mt-5">
+        <h4>Waiting for telemetry data...</h4>
+        <p>The background simulation engine hasn't recorded any vitals for this patient yet.</p>
+    </div>
+    {% endif %}
+
+</div>
+
+<script>
+    // Grab the patient ID from your Django template context
+    const patientId = "{{ patient.id }}";
+    
+    // Construct the WebSocket URL
+    const protocol = window.location.protocol === 'https:' ? 'wss://' : 'ws://';
+    const wsUrl = protocol + window.location.host + '/ws/monitor/' + patientId + '/';
+    
+    // Initialize connection
+    const monitorSocket = new WebSocket(wsUrl);
+
+    monitorSocket.onopen = function(e) {
+        console.log("Live stream connected successfully.");
+    };
+
+    monitorSocket.onmessage = function(e) {
+        const data = JSON.parse(e.data);
+        const vitals = data.vitals;
+        const risk = data.risk_data;
+        
+        // This is where you target your HTML elements by ID to update the UI
+        // Example assuming you have <span id="hr-value"></span> in your HTML:
+        
+        document.getElementById('hr-value').innerText = vitals.heart_rate;
+        document.getElementById('spo2-value').innerText = vitals.spo2;
+        document.getElementById('map-value').innerText = vitals.map;
+        document.getElementById('temp-value').innerText = vitals.temp;
+        document.getElementById('resp-value').innerText = vitals.respiratory_rate;
+
+        // Update the ML Risk section
+        const riskBadge = document.getElementById('risk-badge');
+        riskBadge.innerText = risk.risk_category;
+        
+        // Dynamically change color based on the ML output
+        if(risk.risk_category === 'HIGH') {
+            riskBadge.className = 'badge bg-danger';
+        } else if(risk.risk_category === 'MEDIUM') {
+            riskBadge.className = 'badge bg-warning text-dark';
+        } else {
+            riskBadge.className = 'badge bg-success';
+        }
+    };
+
+    monitorSocket.onclose = function(e) {
+        console.error('Live stream socket closed unexpectedly');
+    };
+</script>
+
+</body>
+</html>

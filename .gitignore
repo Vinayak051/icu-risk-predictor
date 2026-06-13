@@ -1,0 +1,17 @@
+# Environments
+venv/
+env/
+
+# Secrets and Databases
+.env
+db.sqlite3
+*.sqlite3
+
+# Python Cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Migrations (Optional, but usually good to ignore local migration states if starting fresh)
+# patients/migrations/0*.py

@@ -1,0 +1,9 @@
+django
+djangorestframework
+channels
+channels-redis
+daphne 
+pandas 
+xgboost 
+scikit-learn
+psycopg2-binary

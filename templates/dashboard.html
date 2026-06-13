@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Doctor Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+<nav class="navbar navbar-dark bg-primary">
+    <div class="container">
+        <span class="navbar-brand">Clinical Risk Monitoring System</span>
+        <div class="text-white">Welcome, Dr. {{ request.user.username }}</div>
+        <form action="{% url 'logout' %}" method="POST" class="m-0">
+            {% csrf_token %}
+            <button class="btn btn-danger btn-sm">Logout</button>
+        </form>
+    </div>
+</nav>
+
+<div class="container mt-5">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Your Patients</h2>
+        <div class="d-flex align-items-center">
+            <span class="badge bg-secondary fs-6 me-3">Total Patients: {{ patients.count }}</span>
+            <a href="{% url 'add_patient' %}" class="btn btn-primary">➕ Register Patient</a>
+        </div>
+    </div>
+
+    {% if patients %}
+        <table class="table table-bordered table-hover bg-white shadow-sm align-middle">
+            <thead class="table-primary text-center">
+                <tr>
+                    <th>ID</th>
+                    <th>Patient Name</th>
+                    <th>Age</th>
+                    <th>Live Vitals (Latest)</th>
+                    <th>Risk Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody class="text-center">
+            {% for patient in patients %}
+                <tr class="{% if patient.current_risk == 'HIGH' %}table-danger{% elif patient.current_risk == 'MEDIUM' %}table-warning{% endif %}">
+                    <td>{{ patient.id }}</td>
+                    <td class="text-start">
+                        <a href="{% url 'patient_detail' patient.id %}" class="text-decoration-none fw-bold text-dark">
+                            {{ patient.name }}
+                        </a>
+                        {% if patient.current_risk == 'HIGH' %}
+                            <span class="badge bg-danger ms-2">CRITICAL</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ patient.age }}</td>
+                    <td>
+                        {% if patient.latest_vitals %}
+                            <span class="text-muted">HR:</span> <strong>{{ patient.latest_vitals.heart_rate }}</strong> | 
+                            <span class="text-muted">SpO2:</span> <strong>{{ patient.latest_vitals.spo2 }}%</strong>
+                        {% else %}
+                            <span class="text-muted">No Data</span>
+                        {% endif %}
+                    </td>
+                    <td class="fw-bold">{{ patient.current_risk }}</td>
+                    <td>
+                        <a href="{% url 'monitor' patient.id %}" class="btn btn-sm {% if patient.current_risk == 'HIGH' %}btn-danger{% else %}btn-success{% endif %}">
+                            Monitor Live
+                        </a>
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <div class="alert alert-info shadow-sm">
+            No patients assigned yet. Click "Register Patient" to add one.
+        </div>
+    {% endif %}
+
+</div>
+
+</body>
+</html>
