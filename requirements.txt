@@ -7,3 +7,4 @@ pandas
 xgboost 
 scikit-learn
 psycopg2-binary
+dj_database_url

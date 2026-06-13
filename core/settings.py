@@ -1,11 +1,12 @@
 import os
 from pathlib import Path
+import dj_database_url  # Add this right below pathlib
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = 'django-insecure-ag5zbwy%0=_3vcgy%z#jk6uyk1bz!n+88xr6o%8f2@@)tn_5c9'
+SECRET_KEY = os.environ.get('SECRET_KEY', 'django-insecure-ag5zbwy%0=_3vcgy%z#jk6uyk1bz!n+88xr6o%8f2@@)tn_5c9')
 DEBUG = True
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ['*']  # Update this from [] to ['*']
 
 INSTALLED_APPS = [
     'daphne', # Daphne MUST be at the very top
@@ -53,20 +54,17 @@ CHANNEL_LAYERS = {
     "default": {
         "BACKEND": "channels_redis.core.RedisChannelLayer",
         "CONFIG": {
-            "hosts": [("127.0.0.1", 6379)], # Default local Redis port
+            # This looks for the Render URL, but safely falls back to local if you test on your laptop
+            "hosts": [os.environ.get('REDIS_URL', 'redis://127.0.0.1:6379')],
         },
     },
 }
 
 DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.postgresql',
-        'NAME': os.environ.get('POSTGRES_DB', 'clinical_db'),
-        'USER': os.environ.get('POSTGRES_USER', 'postgres'),
-        'PASSWORD': os.environ.get('POSTGRES_PASSWORD', 'postgres'),
-        'HOST': os.environ.get('POSTGRES_HOST', 'localhost'), # We will change this via Docker soon
-        'PORT': os.environ.get('POSTGRES_PORT', '5432'),
-    }
+    'default': dj_database_url.config(
+        default='sqlite:///' + str(BASE_DIR / 'db.sqlite3'),
+        conn_max_age=600
+    )
 }
 
 AUTH_PASSWORD_VALIDATORS = [
