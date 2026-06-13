@@ -87,6 +87,24 @@
             Login
         </button>
 
+        <button type="submit" class="btn btn-primary">Log In</button>
+
+    <hr>
+    <p class="text-muted text-center" style="font-size: 0.9em;">Are you a recruiter or guest?</p>
+    <button type="button" class="btn btn-secondary w-100" onclick="demoLogin()">
+        One-Click Demo Login
+    </button>
+
+    <script>
+    function demoLogin() {
+        // Replace 'id_username' and 'id_password' if your input IDs are different
+        document.getElementById('id_username').value = 'doctor';
+        document.getElementById('id_password').value = 'doctor123';
+        // Submit the form automatically
+        document.forms[0].submit();
+    }
+    </script>
+
     </form>
 
 </div>
